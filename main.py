@@ -4,6 +4,7 @@ Script to automate the things I do literally every time a new version of Godot c
 1. Extracts godot from the provided zip
 2. Removes the old version in the install directory and puts the new one there
 3. Removes the old start menu shortcut and adds a new one
+4. Best-effort pin to the Start menu pinned section (Windows may block this)
 """
 import os
 import sys
@@ -33,22 +34,50 @@ def setup_logging():
     )
 
 
-def create_shortcut(target: str):
+def pin_to_start(path: str) -> bool:
+    """Best-effort pin to the Start menu pinned section."""
+    shell = Dispatch("Shell.Application")
+    folder = shell.Namespace(os.path.dirname(path))
+    if folder is None:
+        logging.warning(f"Could not open folder for pinning: {path}")
+        return False
+
+    item = folder.ParseName(os.path.basename(path))
+    if item is None:
+        logging.warning(f"Could not resolve shell item for pinning: {path}")
+        return False
+
+    for verb_name in ("startpin", "pintostartscreen"):
+        try:
+            item.InvokeVerb(verb_name)
+            logging.info(f"Pinned to Start: {path}")
+            return True
+        except Exception:
+            pass
+
+    for verb in item.Verbs():
+        name = verb.Name.replace("&", "")
+        if name in ("Pin to Start", "Pin to Start Menu"):
+            verb.DoIt()
+            logging.info(f"Pinned to Start: {path}")
+            return True
+
+    logging.warning(f"Pin to Start verb unavailable for: {path}")
+    return False
+
+
+def create_shortcut(target: str, is_mono: bool) -> str:
     """Create the shortcut."""
     print(f"Creating shortcut to: {target}")
 
     # Remove old shortcut
     for file in os.listdir(SHORTCUT_PATH):
-        if file == "Godot.lnk":
+        if file == "Godot.lnk" and not is_mono:
             os.remove(os.path.join(SHORTCUT_PATH, file))
-        if file == "Godot (mono).lnk":
+        if file == "Godot (mono).lnk" and is_mono:
             os.remove(os.path.join(SHORTCUT_PATH, file))
 
-    lnk_name = "Godot.lnk"
-    if "mono" in target:
-        lnk_name = "Godot (mono).lnk"
-
-    path = os.path.join(SHORTCUT_PATH, lnk_name)
+    path = os.path.join(SHORTCUT_PATH, "Godot.lnk" if not is_mono else "Godot (mono).lnk")
     wDir = os.path.abspath(os.path.dirname(target))
     shell = Dispatch('WScript.Shell')
     shortcut = shell.CreateShortCut(path)
@@ -56,6 +85,7 @@ def create_shortcut(target: str):
     shortcut.WorkingDirectory = wDir
     shortcut.IconLocation = target
     shortcut.save()
+    return path
 
 
 def main():
@@ -80,7 +110,10 @@ def main():
 
     # Remove old versions
     for file in os.listdir(args.install_path):
-        if file.startswith("Godot") and file.endswith(".exe") and not is_mono:
+        if file.startswith("Godot") and file.endswith(".exe") and not is_mono and "mono" not in file:
+            logging.info(f"Removing old Godot: {file}")
+            os.remove(os.path.join(args.install_path, file))
+        if file.startswith("Godot") and file.endswith(".exe") and is_mono and "mono" in file:
             logging.info(f"Removing old Godot: {file}")
             os.remove(os.path.join(args.install_path, file))
         if file == "GodotSharp" and os.path.isdir(os.path.join(args.install_path, file)) and is_mono:
@@ -112,7 +145,9 @@ def main():
             godot_exe_path = os.path.join(args.install_path, file)
             break
 
-    create_shortcut(godot_exe_path)
+    shortcut_path = create_shortcut(godot_exe_path, is_mono)
+    if not pin_to_start(godot_exe_path):
+        pin_to_start(shortcut_path)
     logging.info("Done.")
 
 
