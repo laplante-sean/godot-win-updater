@@ -1,0 +1,10 @@
+[project]
+name = "godot-win-updater"
+version = "0.1.0"
+description = "Install and Update Godot (and Godot Mono) on Windows from the zip in one simple step"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "pyinstaller>=6.21.0",
+    "pywin32>=312",
+]
