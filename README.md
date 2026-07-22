@@ -12,33 +12,32 @@ When a new Godot version drops, this script:
 
 - Windows
 - Python 3.12+ (for running from source)
+- uv (for dependencies/building)
 
 ## Setup
 
 ```powershell
-python -m venv .venv
-.venv\Scripts\Activate.ps1
-pip install -e .
+uv sync
 ```
 
 ## Usage
 
-Pass the path to a Godot Windows zip as the only positional argument:
+Pass the path to a Godot Windows zip as the only positional argument (or drag and drop the `.zip` on the `.py` file):
 
 ```powershell
-python main.py C:\Downloads\Godot_v4.5-stable_win64.exe.zip
+uv run python main.py C:\Downloads\Godot_v4.5-stable_win64.exe.zip
 ```
 
 Mono builds work the same way — the zip filename just needs `mono` in it so the script knows to clean up `GodotSharp`:
 
 ```powershell
-python main.py C:\Downloads\Godot_v4.5-stable_mono_win64.zip
+uv run python main.py C:\Downloads\Godot_v4.5-stable_mono_win64.zip
 ```
 
 Optional custom install directory (default is `%LOCALAPPDATA%\Godot`):
 
 ```powershell
-python main.py -p D:\Tools\Godot C:\Downloads\Godot_v4.5-stable_win64.exe.zip
+uv run python main.py -p D:\Tools\Godot C:\Downloads\Godot_v4.5-stable_win64.exe.zip
 ```
 
 After building the exe (below), you can drag a zip onto `godot-win-updater.exe` instead of passing the path on the command line.
@@ -47,10 +46,8 @@ Logs are written to `godot-win-updater.log` in the current working directory.
 
 ## Build a single-file exe
 
-From an activated venv with dependencies installed:
-
 ```powershell
-pyinstaller --onefile --name godot-win-updater main.py
+uv run pyinstaller --onefile --name godot-win-updater main.py
 ```
 
 The executable is written to `dist\godot-win-updater.exe`.

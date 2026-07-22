@@ -9,3 +9,11 @@ wheels/
 # Virtual environments
 .venv
 .python-version
+
+# Log file
+godot-win-updater.log
+
+# Godot zip file
+*.zip
+
+godot-win-updater.spec
